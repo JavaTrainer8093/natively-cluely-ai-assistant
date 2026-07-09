@@ -461,7 +461,7 @@ export const NativelyApiSettings: React.FC<NativelyApiSettingsProps> = ({ initia
   useEffect(() => {
     (async () => {
       try {
-        const creds = await window.electronAPI.getStoredCredentials();
+        const creds = await window.electronAPI?.getStoredCredentials?.();
         if (creds.hasNativelyKey) {
           setApiKey(MASKED_NATIVELY_KEY);
           setIsSaved(true);
@@ -483,7 +483,7 @@ export const NativelyApiSettings: React.FC<NativelyApiSettingsProps> = ({ initia
     setIsLoadingUsage(true);
     setUsageError(null);
     try {
-      const r = await window.electronAPI.getNativelyUsage();
+      const r = await window.electronAPI?.getNativelyUsage?.();
       if (r.ok && r.quota) {
         setUsageData(r as UsageData);
       } else {
@@ -662,7 +662,7 @@ export const NativelyApiSettings: React.FC<NativelyApiSettingsProps> = ({ initia
     setIsSaving(true);
     setError(null);
     try {
-      const r = await window.electronAPI.setNativelyApiKey(apiKey.trim());
+      const r = await window.electronAPI?.setNativelyApiKey?.(apiKey.trim());
       if (r.success) {
         setApiKey('•'.repeat(24));
         setIsSaved(true);
@@ -691,7 +691,7 @@ export const NativelyApiSettings: React.FC<NativelyApiSettingsProps> = ({ initia
     setError(null);
     setUsageData(null);
     setUsageError(null);
-    window.electronAPI.setNativelyApiKey('').catch(() => {});
+    window.electronAPI?.setNativelyApiKey?.('').catch(() => {});
   };
 
   const openExternal = (url: string) => {

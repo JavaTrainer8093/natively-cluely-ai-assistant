@@ -178,6 +178,11 @@ export const AIProvidersSettings: React.FC = () => {
     const [claudeApiKey, setClaudeApiKey] = useState('');
     const [deepseekApiKey, setDeepseekApiKey] = useState('');
 
+    // --- OpenCodeZen (OpenAI-compatible provider) ---
+    const [opencodezenApiKey, setOpencodezenApiKey] = useState('');
+    const [opencodezenBaseUrl, setOpencodezenBaseUrl] = useState('');
+    const [opencodezenModel, setOpencodezenModel] = useState('');
+
     // --- LiteLLM proxy (OpenAI-compatible gateway: baseURL + optional virtual key) ---
     const [litellmBaseURL, setLitellmBaseURL] = useState('');
     const [litellmApiKey, setLitellmApiKey] = useState('');
@@ -258,9 +263,13 @@ export const AIProvidersSettings: React.FC = () => {
                         openai: creds.hasOpenaiKey,
                         claude: creds.hasClaudeKey,
                         deepseek: creds.hasDeepseekKey || false,
+                        opencodezen: creds.hasOpencodezenKey || false,
                         litellm: creds.hasLitellmBaseURL || false,
                         natively: creds.hasNativelyKey || false
                     });
+                    // Prefill stored OpenCodeZen config
+                    if (creds.opencodezenBaseUrl) setOpencodezenBaseUrl(creds.opencodezenBaseUrl);
+                    if (creds.opencodezenModel) setOpencodezenModel(creds.opencodezenModel);
                     // Prefill stored LiteLLM config so re-saving doesn't silently reset it.
                     // (baseURL is config, not a secret; the key stays masked/blank = keep.)
                     if (creds.litellmBaseURL) setLitellmBaseURL(creds.litellmBaseURL);
@@ -272,6 +281,7 @@ export const AIProvidersSettings: React.FC = () => {
                     if (creds.openaiPreferredModel) pm.openai = creds.openaiPreferredModel;
                     if (creds.claudePreferredModel) pm.claude = creds.claudePreferredModel;
                     if (creds.deepseekPreferredModel) pm.deepseek = creds.deepseekPreferredModel;
+                    if (creds.opencodezenPreferredModel) pm.opencodezen = creds.opencodezenPreferredModel;
                     setPreferredModels(pm);
                 }
 
@@ -325,11 +335,11 @@ export const AIProvidersSettings: React.FC = () => {
         // Listen for changes from other windows (2-way sync)
         if (window.electronAPI?.onGroqFastTextChanged) {
             // @ts-ignore
-            const unsubscribe = window.electronAPI.onGroqFastTextChanged((enabled: boolean) => {
+            const unsubscribe = window.electronAPI?.onGroqFastTextChanged?.((enabled: boolean) => {
                 setFastResponseMode(enabled);
                 localStorage.setItem('natively_groq_fast_text', String(enabled));
             });
-            return () => unsubscribe();
+            return () => unsubscribe?.();
         }
     }, []);
 
@@ -439,8 +449,8 @@ export const AIProvidersSettings: React.FC = () => {
 
     useEffect(() => {
         if (window.electronAPI?.onProviderDataScopesChanged) {
-            const unsubscribe = window.electronAPI.onProviderDataScopesChanged(setProviderDataScopes);
-            return () => unsubscribe();
+            const unsubscribe = window.electronAPI?.onProviderDataScopesChanged?.(setProviderDataScopes);
+            return () => unsubscribe?.();
         }
     }, []);
 
@@ -637,15 +647,15 @@ export const AIProvidersSettings: React.FC = () => {
         try {
             let result;
             // @ts-ignore
-            if (provider === 'gemini') result = await window.electronAPI.setGeminiApiKey(key);
+            if (provider === 'gemini') result = await window.electronAPI?.setGeminiApiKey?.(key);
             // @ts-ignore
-            if (provider === 'groq') result = await window.electronAPI.setGroqApiKey(key);
+            if (provider === 'groq') result = await window.electronAPI?.setGroqApiKey?.(key);
             // @ts-ignore
-            if (provider === 'openai') result = await window.electronAPI.setOpenaiApiKey(key);
+            if (provider === 'openai') result = await window.electronAPI?.setOpenaiApiKey?.(key);
             // @ts-ignore
-            if (provider === 'claude') result = await window.electronAPI.setClaudeApiKey(key);
+            if (provider === 'claude') result = await window.electronAPI?.setClaudeApiKey?.(key);
             // @ts-ignore
-            if (provider === 'deepseek') result = await window.electronAPI.setDeepseekApiKey(key);
+            if (provider === 'deepseek') result = await window.electronAPI?.setDeepseekApiKey?.(key);
 
             if (result && result.success) {
                 setSavedStatus(prev => ({ ...prev, [provider]: true }));
@@ -669,7 +679,7 @@ export const AIProvidersSettings: React.FC = () => {
         setSavingStatus(prev => ({ ...prev, litellm: true }));
         try {
             const parsedMax = parseInt(litellmMaxTokens, 10);
-            const result = await window.electronAPI.setLitellmConfig({
+            const result = await window.electronAPI?.setLitellmConfig?.({
                 apiKey: litellmApiKey.trim(),
                 baseURL: url,
                 maxTokens: Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : undefined,
@@ -690,7 +700,7 @@ export const AIProvidersSettings: React.FC = () => {
     const handleRemoveLitellm = async () => {
         if (!confirm('Are you sure you want to remove the LiteLLM proxy configuration?')) return;
         try {
-            const result = await window.electronAPI.setLitellmConfig({ apiKey: '', baseURL: '' });
+            const result = await window.electronAPI?.setLitellmConfig?.({ apiKey: '', baseURL: '' });
             if (result && result.success) {
                 setHasStoredKey(prev => ({ ...prev, litellm: false }));
                 setLitellmBaseURL('');
@@ -702,20 +712,46 @@ export const AIProvidersSettings: React.FC = () => {
         }
     };
 
+    const handleSaveOpencodezen = async () => {
+        const key = opencodezenApiKey.trim();
+        if (!key && !opencodezenBaseUrl.trim()) return;
+        setSavingStatus(prev => ({ ...prev, opencodezen: true }));
+        try {
+            // @ts-ignore
+            const result = await window.electronAPI?.setOpencodezenConfig?.({
+                apiKey: key,
+                baseUrl: opencodezenBaseUrl.trim(),
+                model: opencodezenModel.trim(),
+            });
+            if (result && result.success) {
+                setSavedStatus(prev => ({ ...prev, opencodezen: true }));
+                setHasStoredKey(prev => ({ ...prev, opencodezen: true }));
+                setOpencodezenApiKey('');
+                setTimeout(() => setSavedStatus(prev => ({ ...prev, opencodezen: false })), 2000);
+            }
+        } catch (e) {
+            console.error('Failed to save OpenCodeZen config:', e);
+        } finally {
+            setSavingStatus(prev => ({ ...prev, opencodezen: false }));
+        }
+    };
+
     const handleRemoveKey = async (provider: string, setter: (val: string) => void) => {
         if (!confirm(`Are you sure you want to remove the ${provider} API key?`)) return;
         try {
             let result;
             // @ts-ignore
-            if (provider === 'gemini') result = await window.electronAPI.setGeminiApiKey('');
+            if (provider === 'gemini') result = await window.electronAPI?.setGeminiApiKey?.('');
             // @ts-ignore
-            if (provider === 'groq') result = await window.electronAPI.setGroqApiKey('');
+            if (provider === 'groq') result = await window.electronAPI?.setGroqApiKey?.('');
             // @ts-ignore
-            if (provider === 'openai') result = await window.electronAPI.setOpenaiApiKey('');
+            if (provider === 'openai') result = await window.electronAPI?.setOpenaiApiKey?.('');
             // @ts-ignore
-            if (provider === 'claude') result = await window.electronAPI.setClaudeApiKey('');
+            if (provider === 'claude') result = await window.electronAPI?.setClaudeApiKey?.('');
             // @ts-ignore
-            if (provider === 'deepseek') result = await window.electronAPI.setDeepseekApiKey('');
+            if (provider === 'deepseek') result = await window.electronAPI?.setDeepseekApiKey?.('');
+            // @ts-ignore
+            if (provider === 'opencodezen') result = await window.electronAPI?.setOpencodezenConfig?.({ apiKey: '', baseUrl: '', model: '' });
 
             if (result && result.success) {
                 setHasStoredKey(prev => ({ ...prev, [provider]: false }));
@@ -736,7 +772,7 @@ export const AIProvidersSettings: React.FC = () => {
 
         try {
             // @ts-ignore
-            const result = await window.electronAPI.testLlmConnection(provider, key);
+            const result = await window.electronAPI?.testLlmConnection?.(provider, key);
             if (result.success) {
                 setTestStatus(prev => ({ ...prev, [provider]: 'success' }));
                 setTimeout(() => setTestStatus(prev => ({ ...prev, [provider]: 'idle' })), 3000);
@@ -808,11 +844,11 @@ export const AIProvidersSettings: React.FC = () => {
 
         try {
             // @ts-ignore
-            const result = await window.electronAPI.saveCustomProvider(newProvider);
-            if (result.success) {
+            const result = await window.electronAPI?.saveCustomProvider?.(newProvider);
+            if (result?.success) {
                 // Refresh list
                 // @ts-ignore
-                const updated = await window.electronAPI.getCustomProviders();
+                const updated = await window.electronAPI?.getCustomProviders?.();
                 setCustomProviders(updated);
                 setIsEditingCustom(false);
             } else {
@@ -827,10 +863,10 @@ export const AIProvidersSettings: React.FC = () => {
         if (!confirm("Are you sure you want to delete this provider?")) return;
         try {
             // @ts-ignore
-            const result = await window.electronAPI.deleteCustomProvider(id);
-            if (result.success) {
+            const result = await window.electronAPI?.deleteCustomProvider?.(id);
+            if (result?.success) {
                 // @ts-ignore
-                const updated = await window.electronAPI.getCustomProviders();
+                const updated = await window.electronAPI?.getCustomProviders?.();
                 setCustomProviders(updated);
             }
         } catch (e) {
@@ -1038,6 +1074,82 @@ export const AIProvidersSettings: React.FC = () => {
                         keyUrl="https://platform.deepseek.com/api_keys"
                         onPreferredModelChange={(model) => setPreferredModels(prev => ({ ...prev, deepseek: model }))}
                     />
+
+                    {/* OpenCodeZen — OpenAI-compatible provider with configurable base URL and model. */}
+                    <div className="bg-bg-item-surface rounded-xl p-5 border border-border-subtle space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <label className="block text-xs font-bold text-text-primary mb-0">OpenCodeZen</label>
+                                <p className="text-[10px] text-text-secondary">
+                                    OpenAI-compatible provider. Configure API key, base URL, and model.{' '}
+                                    <a href="https://opencodezen.com" target="_blank" rel="noreferrer" className="text-accent-primary hover:underline">Docs</a>
+                                </p>
+                            </div>
+                            {hasStoredKey.opencodezen && (
+                                <span className="text-[10px] font-medium text-emerald-500 uppercase tracking-wide">Configured</span>
+                            )}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <label className="space-y-1 block">
+                                <span className="text-[10px] font-medium text-text-secondary uppercase tracking-wide">API Key</span>
+                                <input
+                                    value={opencodezenApiKey}
+                                    onChange={(e) => setOpencodezenApiKey(e.target.value)}
+                                    type="password"
+                                    placeholder="sk-..."
+                                    className="w-full bg-bg-input border border-border-subtle rounded-lg px-3 py-1.5 text-xs text-text-primary focus:outline-none focus:border-accent-primary"
+                                />
+                            </label>
+                            <label className="space-y-1 block">
+                                <span className="text-[10px] font-medium text-text-secondary uppercase tracking-wide">Base URL</span>
+                                <input
+                                    value={opencodezenBaseUrl}
+                                    onChange={(e) => setOpencodezenBaseUrl(e.target.value)}
+                                    type="text"
+                                    placeholder="https://api.opencodezen.com/v1"
+                                    className="w-full bg-bg-input border border-border-subtle rounded-lg px-3 py-1.5 text-xs text-text-primary focus:outline-none focus:border-accent-primary"
+                                />
+                            </label>
+                        </div>
+
+                        <label className="space-y-1 block">
+                            <span className="text-[10px] font-medium text-text-secondary uppercase tracking-wide">Model</span>
+                            <input
+                                value={opencodezenModel}
+                                onChange={(e) => setOpencodezenModel(e.target.value)}
+                                type="text"
+                                placeholder="deepseek-v4-flash"
+                                className="w-full bg-bg-input border border-border-subtle rounded-lg px-3 py-1.5 text-xs text-text-primary focus:outline-none focus:border-accent-primary"
+                            />
+                        </label>
+
+                        <div className="flex gap-2">
+                            <button
+                                onClick={handleSaveOpencodezen}
+                                disabled={savingStatus.opencodezen}
+                                className="px-3 py-1.5 bg-accent-primary text-white text-[10px] font-medium rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
+                            >
+                                {savingStatus.opencodezen ? 'Saving...' : savedStatus.opencodezen ? 'Saved!' : 'Save'}
+                            </button>
+                            <button
+                                onClick={() => handleRemoveKey('opencodezen', setOpencodezenApiKey)}
+                                className="px-3 py-1.5 bg-red-500/10 text-red-500 text-[10px] font-medium rounded-lg hover:bg-red-500/20 transition-colors"
+                            >
+                                Remove
+                            </button>
+                            <button
+                                onClick={() => handleTestConnection('opencodezen', opencodezenApiKey)}
+                                disabled={testStatus.opencodezen === 'testing'}
+                                className="px-3 py-1.5 bg-bg-elevated text-text-secondary text-[10px] font-medium rounded-lg hover:bg-bg-input transition-colors disabled:opacity-50"
+                            >
+                                {testStatus.opencodezen === 'testing' ? 'Testing...' : testStatus.opencodezen === 'success' ? 'Connected!' : testStatus.opencodezen === 'error' ? 'Failed' : 'Test Connection'}
+                            </button>
+                        </div>
+                        {testError.opencodezen && (
+                            <p className="text-[10px] text-red-500">{testError.opencodezen}</p>
+                        )}
+                    </div>
 
                     {/* LiteLLM — OpenAI-compatible AI gateway (100+ providers via one proxy).
                         Three fields: proxy base URL (required), optional virtual key, and an

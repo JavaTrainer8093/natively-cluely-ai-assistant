@@ -10,7 +10,7 @@ export interface ProviderModel {
     label: string;
 }
 
-type Provider = 'gemini' | 'groq' | 'openai' | 'claude' | 'deepseek';
+type Provider = 'gemini' | 'groq' | 'openai' | 'claude' | 'deepseek' | 'opencodezen';
 
 /**
  * Fetch available models from a provider's API.
@@ -31,6 +31,8 @@ export async function fetchProviderModels(
             return fetchGeminiModels(apiKey);
         case 'deepseek':
             return fetchDeepSeekModels(apiKey);
+        case 'opencodezen':
+            return fetchOpenCodeZenModels(apiKey);
         default:
             throw new Error(`Unknown provider: ${provider}`);
     }
@@ -170,6 +172,48 @@ async function fetchDeepSeekModels(apiKey: string): Promise<ProviderModel[]> {
             throw new Error('Invalid or unauthorized DeepSeek API key');
         }
         return DEEPSEEK_DEFAULT_MODELS;
+    }
+}
+
+// ─── OpenCodeZen ─────────────────────────────────────────────────────────────
+
+// Default models for OpenCodeZen (OpenAI-compatible provider)
+const OPENCODEZEN_DEFAULT_MODELS: ProviderModel[] = [
+    { id: 'deepseek-v4-flash-free', label: 'DeepSeek V4 Flash Free' },
+    { id: 'MiMo V2.5 Free', label: 'MiMo V2.5 Free (Xiaomi)' },
+    { id: 'Hy3 Free', label: 'Hy3 Free (Stealth)' },
+    { id: 'Nemotron 3 Ultra Free', label: 'Nemotron 3 Ultra Free (NVIDIA)' },
+    { id: 'North Mini Code Free', label: 'North Mini Code Free (Stealth)' },
+];
+
+async function fetchOpenCodeZenModels(apiKey: string): Promise<ProviderModel[]> {
+    try {
+        // Try to fetch models from the OpenCodeZen API (OpenAI-compatible /v1/models endpoint)
+        // Use the stored base URL from CredentialsManager
+        const { CredentialsManager } = require('../services/CredentialsManager');
+        const cm = CredentialsManager.getInstance();
+        const baseUrl = cm.getOpencodezenBaseUrl() || 'https://api.opencodezen.com/v1';
+
+        const response = await axios.get(`${baseUrl}/models`, {
+            headers: { Authorization: `Bearer ${apiKey}` },
+            timeout: 15000,
+        });
+
+        const models: any[] = response.data?.data || [];
+        if (!Array.isArray(models) || models.length === 0) {
+            return OPENCODEZEN_DEFAULT_MODELS;
+        }
+
+        return models
+            .map((m: any) => ({ id: m.id, label: m.id }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    } catch (error: any) {
+        const status = error?.response?.status;
+        if (status === 401 || status === 403) {
+            throw new Error('Invalid or unauthorized OpenCodeZen API key');
+        }
+        // If the API doesn't support /models endpoint, return default models
+        return OPENCODEZEN_DEFAULT_MODELS;
     }
 }
 

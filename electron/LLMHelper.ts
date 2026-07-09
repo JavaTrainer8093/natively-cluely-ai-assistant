@@ -115,6 +115,8 @@ const CLAUDE_MODEL = "claude-sonnet-4-6"
 const DEEPSEEK_MODEL = "deepseek-v4-flash"
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 const DEEPSEEK_MAX_OUTPUT_TOKENS = 8192
+const OPENCODEZEN_MODEL = "deepseek-v4-flash"
+const OPENCODEZEN_MAX_OUTPUT_TOKENS = 8192
 // LiteLLM fronts arbitrary upstream models with widely varying output ceilings.
 // Resolution order per request: (1) user manual override from Settings,
 // (2) per-model budget auto-discovered from the proxy's /model/info
@@ -242,6 +244,8 @@ export class LLMHelper {
   // DeepSeek is OpenAI-compatible; reuse the OpenAI SDK with a custom baseURL.
   // Kept as a separate client so credentials/scope/telemetry stay provider-specific.
   private deepseekClient: OpenAI | null = null
+  // OpenCodeZen is OpenAI-compatible; reuse the OpenAI SDK with a custom baseURL.
+  private opencodezenClient: OpenAI | null = null
   // LiteLLM proxy is OpenAI-compatible (AI gateway fronting 100+ providers).
   // Same pattern as DeepSeek: OpenAI SDK + custom baseURL, separate client so
   // credentials/scope/telemetry stay provider-specific.
@@ -251,6 +255,9 @@ export class LLMHelper {
   private openaiApiKey: string | null = null
   private claudeApiKey: string | null = null
   private deepseekApiKey: string | null = null
+  private opencodezenApiKey: string | null = null
+  private opencodezenBaseUrl: string = "https://api.opencodezen.com/v1"
+  private opencodezenModel: string = OPENCODEZEN_MODEL
   private litellmApiKey: string | null = null
   private litellmBaseURL: string = "http://localhost:4000/v1"
   // Manual output-ceiling override (Settings → LiteLLM Proxy dropdown).
@@ -441,7 +448,7 @@ export class LLMHelper {
     console.warn(`[ScopeFallback] ${scope} denied; Ollama unavailable, omitting from context`);
   }
 
-  constructor(apiKey?: string, useOllama: boolean = false, ollamaModel?: string, ollamaUrl?: string, groqApiKey?: string, openaiApiKey?: string, claudeApiKey?: string, deepseekApiKey?: string) {
+  constructor(apiKey?: string, useOllama: boolean = false, ollamaModel?: string, ollamaUrl?: string, groqApiKey?: string, openaiApiKey?: string, claudeApiKey?: string, deepseekApiKey?: string, opencodezenApiKey?: string, opencodezenBaseUrl?: string, opencodezenModel?: string) {
     this.useOllama = useOllama
 
     // Initialize rate limiters
@@ -479,6 +486,15 @@ export class LLMHelper {
       this.deepseekApiKey = deepseekApiKey
       this.deepseekClient = new OpenAI({ apiKey: deepseekApiKey, baseURL: DEEPSEEK_BASE_URL })
       console.log(`[LLMHelper] DeepSeek client initialized with model: ${DEEPSEEK_MODEL}`)
+    }
+
+    // Initialize OpenCodeZen client if API key provided (OpenAI-compatible)
+    if (opencodezenApiKey) {
+      this.opencodezenApiKey = opencodezenApiKey
+      this.opencodezenBaseUrl = opencodezenBaseUrl || "https://api.opencodezen.com/v1"
+      this.opencodezenModel = opencodezenModel || OPENCODEZEN_MODEL
+      this.opencodezenClient = new OpenAI({ apiKey: opencodezenApiKey, baseURL: this.opencodezenBaseUrl })
+      console.log(`[LLMHelper] OpenCodeZen client initialized with model: ${this.opencodezenModel}`)
     }
 
     if (useOllama) {
@@ -570,6 +586,21 @@ export class LLMHelper {
     this.deepseekPermanentlyDead = false;
     this.deepseekSkipWarned = false;
     console.log("[LLMHelper] DeepSeek API Key updated.");
+  }
+
+  public setOpencodezenConfig(apiKey: string, baseUrl?: string, model?: string) {
+    const trimmed = (apiKey || '').trim();
+    if (!trimmed) {
+      this.opencodezenApiKey = null;
+      this.opencodezenClient = null;
+      console.log("[LLMHelper] OpenCodeZen config cleared.");
+      return;
+    }
+    this.opencodezenApiKey = trimmed;
+    this.opencodezenBaseUrl = baseUrl || "https://api.opencodezen.com/v1";
+    this.opencodezenModel = model || OPENCODEZEN_MODEL;
+    this.opencodezenClient = new OpenAI({ apiKey: trimmed, baseURL: this.opencodezenBaseUrl });
+    console.log(`[LLMHelper] OpenCodeZen config updated. Model: ${this.opencodezenModel}`);
   }
 
   /**
@@ -843,12 +874,21 @@ export class LLMHelper {
     return /^deepseek-v\d/.test(modelId.toLowerCase());
   }
 
+  private isOpencodezenModel(modelId: string): boolean {
+    if (!modelId) return false;
+    return modelId.startsWith('opencodezen/') || /^deepseek-v\d|^mimo-v|^hy3|^north-|^nemotron-|^big-pickle/i.test(modelId);
+  }
+
   private isLiteLLMModel(modelId: string): boolean {
     return !!modelId && modelId.startsWith("litellm/");
   }
 
   private getDeepseekMaxOutput(_modelId: string): number {
     return DEEPSEEK_MAX_OUTPUT_TOKENS;
+  }
+
+  private getOpencodezenMaxOutput(_modelId: string): number {
+    return OPENCODEZEN_MAX_OUTPUT_TOKENS;
   }
 
   /**
@@ -927,6 +967,7 @@ export class LLMHelper {
     if (modelId === 'claude') targetModelId = CLAUDE_MODEL;
     if (modelId === 'llama') targetModelId = GROQ_MODEL;
     if (modelId === 'deepseek') targetModelId = DEEPSEEK_MODEL;
+    if (modelId === 'opencodezen') targetModelId = this.opencodezenModel || OPENCODEZEN_MODEL;
 
     // Preserve the user's full custom-providers list across model selections so
     // the fallback chain can still reach a configured OpenRouter/etc. as a
@@ -2460,6 +2501,7 @@ const isMultimodal = !!(imagePaths?.length);
           hasOpenAI: Boolean(this.openaiClient),
           hasClaude: Boolean(this.claudeClient),
           hasDeepseek: Boolean(this.deepseekClient),
+          hasOpencodezen: Boolean(this.opencodezenClient),
           hasOllama: ollamaAvailable,
         },
         models: {
@@ -2470,6 +2512,7 @@ const isMultimodal = !!(imagePaths?.length);
           openai: textOpenAI,
           claude: textClaude,
           deepseek: this.isDeepseekModel(this.currentModelId) ? this.currentModelId : DEEPSEEK_MODEL,
+          opencodezen: this.isOpencodezenModel(this.currentModelId) ? this.currentModelId : this.opencodezenModel,
           ollama: this.ollamaModel,
         },
         dataScopes: outboundScopes,
@@ -3903,6 +3946,11 @@ const isMultimodal = !!(imagePaths?.length);
           console.warn('[LLMHelper] DeepSeek permanently disabled for this session after a 402/billing failure. Restart the app or update the key to re-enable.');
         }
       }
+      // OpenCodeZen text-only fallback — OpenAI-compatible provider.
+      if (this.opencodezenClient) {
+        const ozModel = this.isOpencodezenModel(this.currentModelId) ? this.currentModelId.replace('opencodezen/', '') : this.opencodezenModel;
+        providers.push({ name: `OpenCodeZen (${ozModel})`, execute: () => this.streamWithOpencodezen(userContent, openaiSystemPrompt, ozModel, abortSignal) });
+      }
       if (this.client) {
         // Gemini cascade leads with flash-lite (cheapest/fastest), then flash, then pro.
         // CACHE: pass system via systemInstruction so it is separated from per-request contents.
@@ -4980,6 +5028,15 @@ const isMultimodal = !!(imagePaths?.length);
       return;
     }
 
+    // OpenCodeZen (text-only). Similar to DeepSeek — OpenAI-compatible provider.
+    if (this.isOpencodezenModel(this.currentModelId) && this.opencodezenClient && !(isMultimodal && imagePaths)) {
+      const opencodezenSystem = systemPromptOverride || OPENAI_SYSTEM_PROMPT;
+      const finalOpencodezenSystem = this.injectLanguageInstruction(opencodezenSystem);
+      const ozModel = this.currentModelId.startsWith('opencodezen/') ? this.currentModelId.replace('opencodezen/', '') : this.opencodezenModel;
+      yield* this.streamWithOpencodezen(userContent, finalOpencodezenSystem, ozModel, abortSignal);
+      return;
+    }
+
     // LiteLLM (OpenAI-compatible proxy). The proxy decides vision support, so
     // images are forwarded through when present.
     if (this.isLiteLLMModel(this.currentModelId) && this.litellmClient) {
@@ -5755,6 +5812,48 @@ const isMultimodal = !!(imagePaths?.length);
         this.deepseekPermanentlyDead = true;
         console.warn(`[LLMHelper] ⛔ DeepSeek permanently disabled for this session: ${err?.status ?? ''} ${err?.message ?? err}`);
       }
+      throw err;
+    }
+
+    try {
+      for await (const chunk of stream) {
+        if (abortSignal?.aborted) return;
+        const content = chunk.choices[0]?.delta?.content;
+        if (content) yield content;
+      }
+    } finally {
+      if (abortSignal?.aborted && typeof (stream as any).abort === 'function') (stream as any).abort();
+    }
+  }
+
+  /**
+   * Stream a response from OpenCodeZen (OpenAI-compatible). Mirrors the
+   * DeepSeek streaming path: scope-gated, rate-limited, abort-aware.
+   */
+  private async * streamWithOpencodezen(userMessage: string, systemPrompt?: string, modelId?: string, abortSignal?: AbortSignal): AsyncGenerator<string, void, unknown> {
+    if (this.isLocalOnlyMode) throw new Error("Cloud providers disabled in local-only mode");
+    if (!this.opencodezenClient) throw new Error("OpenCodeZen client not initialized");
+    this.assertOutboundScopes('opencodezen', userMessage);
+
+    await this.rateLimiters.deepseek.acquire();
+
+    const model = modelId || this.opencodezenModel || OPENCODEZEN_MODEL;
+
+    const messages: any[] = [];
+    if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
+    messages.push({ role: "user", content: userMessage });
+
+    if (abortSignal?.aborted) return;
+    let stream;
+    try {
+      stream = await this.opencodezenClient.chat.completions.create({
+        model,
+        messages,
+        stream: true,
+        temperature: INTERACTIVE_TEMPERATURE,
+        max_tokens: this.getOpencodezenMaxOutput(model),
+      }, { signal: abortSignal });
+    } catch (err: any) {
       throw err;
     }
 
@@ -6802,6 +6901,13 @@ const isMultimodal = !!(imagePaths?.length);
    */
   public hasDeepseek(): boolean {
     return this.deepseekClient !== null;
+  }
+
+  /**
+   * Check if OpenCodeZen is available.
+   */
+  public hasOpencodezen(): boolean {
+    return this.opencodezenClient !== null;
   }
 
   /**

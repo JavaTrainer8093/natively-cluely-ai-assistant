@@ -33,52 +33,52 @@ export const SuggestionOverlay: React.FC<SuggestionOverlayProps> = ({ className 
 
         // Connection status
         cleanups.push(
-            window.electronAPI.onNativeAudioConnected(() => {
+            window.electronAPI?.onNativeAudioConnected?.(() => {
                 setIsConnected(true);
                 console.log('[SuggestionOverlay] Native audio connected');
-            })
+            }) ?? (() => {})
         );
 
         cleanups.push(
-            window.electronAPI.onNativeAudioDisconnected(() => {
+            window.electronAPI?.onNativeAudioDisconnected?.(() => {
                 setIsConnected(false);
                 console.log('[SuggestionOverlay] Native audio disconnected');
-            })
+            }) ?? (() => {})
         );
 
         // Real-time transcripts
         cleanups.push(
-            window.electronAPI.onNativeAudioTranscript((transcript) => {
+            window.electronAPI?.onNativeAudioTranscript?.((transcript) => {
                 setCurrentTranscript(transcript);
                 // Clear after a delay if it's a final transcript
                 if (transcript.final) {
                     setTimeout(() => setCurrentTranscript(null), 3000);
                 }
-            })
+            }) ?? (() => {})
         );
 
         // Processing status
         cleanups.push(
-            window.electronAPI.onSuggestionProcessingStart(() => {
+            window.electronAPI?.onSuggestionProcessingStart?.(() => {
                 setIsProcessing(true);
                 setError(null);
-            })
+            }) ?? (() => {})
         );
 
         // Generated suggestions
         cleanups.push(
-            window.electronAPI.onSuggestionGenerated((data) => {
+            window.electronAPI?.onSuggestionGenerated?.((data) => {
                 setSuggestion(data);
                 setIsProcessing(false);
-            })
+            }) ?? (() => {})
         );
 
         // Errors
         cleanups.push(
-            window.electronAPI.onSuggestionError((err) => {
+            window.electronAPI?.onSuggestionError?.((err) => {
                 setError(err.error);
                 setIsProcessing(false);
-            })
+            }) ?? (() => {})
         );
 
         return () => {

@@ -1,0 +1,165 @@
+You are an expert Electron, TypeScript, Node.js, and AI SDK engineer.
+
+I have forked the Natively AI Assistant project. I want to add full support for OpenCode Zen as a first-class AI provider.
+
+## Goal
+
+Implement a new provider called **OpenCodeZenProvider** that integrates with OpenCode Zen's API and allows me to use any available model through configuration.
+
+Supported models should include (without hardcoding the list):
+
+* DeepSeek V4 Flash Free
+* MiMo V2.5
+* Hy3 Free
+* North Mini Code
+* Nemotron 3 Ultra Free
+* Big Pickle
+* Any future OpenCode Zen model
+
+The model name should be configurable through environment variables or the Settings UI.
+
+---
+
+## Requirements
+
+
+
+### 1. Create a new provider
+
+Implement:
+
+* OpenCodeZenProvider.ts
+
+following the same architecture as the existing providers.
+
+The provider should support:
+
+* normal chat
+* streaming responses
+* system prompts
+* conversation history
+* image inputs if supported by OpenCode Zen
+* configurable temperature
+* configurable max tokens
+
+---
+
+### 2. Configuration
+
+Add environment variables:
+
+OPENCODEZEN_API_KEY=
+OPENCODEZEN_BASE_URL=
+OPENCODEZEN_MODEL=
+
+Do not hardcode endpoints.
+
+---
+
+### 3. Provider Selection
+
+Update the provider selection logic so users can choose:
+
+* OpenAI
+* Gemini
+* Claude
+* Ollama
+* Groq
+* DeepSeek
+* LiteLLM
+* OpenCode Zen
+
+No existing provider should break.
+
+---
+
+### 4. Model Discovery
+
+If OpenCode Zen exposes a "List Models" endpoint, implement automatic model discovery.
+
+Otherwise:
+
+Allow manual model entry.
+
+Do not hardcode model names.
+
+---
+
+### 5. Streaming
+
+Implement streaming if OpenCode Zen supports it.
+
+Otherwise gracefully fall back to non-streaming responses.
+
+---
+
+### 6. Error Handling
+
+Handle:
+
+* invalid API key
+* rate limiting
+* timeout
+* unavailable model
+* network errors
+* malformed responses
+
+Return friendly UI messages.
+
+---
+
+### 7. Logging
+
+Follow the project's logging conventions.
+
+Never log API keys.
+
+---
+
+### 8. Settings UI
+
+Add:
+
+* API Key field
+* Base URL field
+* Model dropdown or text box
+* "Test Connection" button
+
+Persist settings using the project's existing configuration mechanism.
+
+---
+
+### 9. Refactoring
+
+Avoid duplicating logic from existing providers.
+
+Extract shared request-building, streaming, retry, and response parsing into reusable helper functions where appropriate.
+
+---
+
+### 10. Documentation
+
+Create documentation describing:
+
+* required environment variables
+* supported configuration
+* how to switch providers
+* how to add future OpenCode Zen models
+
+---
+
+## Code Quality
+
+* Follow the existing project architecture.
+* Keep changes modular.
+* Do not break existing providers.
+* Use async/await.
+* Use TypeScript strict typing.
+* Add comments only where necessary.
+* Keep the implementation production-ready.
+
+At the end, provide a summary of every file modified, every new file created, and explain why each change was made
+
+
+
+sk-Mu8hRkTKhj5O1xtGzfW1vNU0OmLn9liSSXxMWM3OeOVdjp7Bbo0XPnkDA3w4yT5R

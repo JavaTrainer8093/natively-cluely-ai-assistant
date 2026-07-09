@@ -95,7 +95,7 @@ export const PhoneMirrorSettings: React.FC = () => {
 
   const refresh = useCallback(async () => {
     try {
-      const next = await window.electronAPI.phoneMirrorGetInfo();
+      const next = await window.electronAPI?.phoneMirrorGetInfo?.();
       if (next && typeof next === 'object') setInfo(next as PhoneMirrorInfo);
     } catch (e: any) {
       setError(e?.message || 'Failed to load phone mirror status');
@@ -104,7 +104,7 @@ export const PhoneMirrorSettings: React.FC = () => {
 
   useEffect(() => {
     refresh();
-    const off = window.electronAPI.onPhoneMirrorStatus((next) => {
+    const off = window.electronAPI?.onPhoneMirrorStatus?.((next) => {
       if (!next || typeof next !== 'object') return;
       setInfo((prev) => {
         const n = next as PhoneMirrorInfo;
@@ -196,18 +196,18 @@ export const PhoneMirrorSettings: React.FC = () => {
 
   const onToggleEnable = useCallback(async () => {
     if (info.running) {
-      await apply('disable', () => window.electronAPI.phoneMirrorDisable());
+      await apply('disable', () => window.electronAPI?.phoneMirrorDisable?.());
     } else {
-      await apply('enable', () => window.electronAPI.phoneMirrorEnable(info.exposeOnLan));
+      await apply('enable', () => window.electronAPI?.phoneMirrorEnable?.(info.exposeOnLan));
     }
   }, [apply, info.running, info.exposeOnLan]);
 
   const onToggleLan = useCallback(async () => {
-    await apply('lan', () => window.electronAPI.phoneMirrorSetLan(!info.exposeOnLan));
+    await apply('lan', () => window.electronAPI?.phoneMirrorSetLan?.(!info.exposeOnLan));
   }, [apply, info.exposeOnLan]);
 
   const onRotate = useCallback(async () => {
-    await apply('rotate', () => window.electronAPI.phoneMirrorRotateToken());
+    await apply('rotate', () => window.electronAPI?.phoneMirrorRotateToken?.());
   }, [apply]);
 
   const onCopy = useCallback(async () => {
@@ -234,7 +234,7 @@ export const PhoneMirrorSettings: React.FC = () => {
   const onArmExtension = useCallback(async () => {
     setArmError(null);
     try {
-      const result = await window.electronAPI.phoneMirrorArmExtension();
+      const result = await window.electronAPI?.phoneMirrorArmExtension?.();
       if (result && typeof result === 'object' && 'error' in result && result.error) {
         setArmError(String(result.error));
         return;

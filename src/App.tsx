@@ -640,12 +640,12 @@ const App: React.FC = () => {
         console.log("[App] Using CoreAudio backend (Default).");
       }
 
-      const meetingRetention = await window.electronAPI.getMeetingRetention?.().catch(() => 'forever');
-      const result = await window.electronAPI.startMeeting({
+      const meetingRetention = await window.electronAPI?.getMeetingRetention?.().catch(() => 'forever');
+      const result = await window.electronAPI?.startMeeting?.({
         audio: { inputDeviceId, outputDeviceId },
         doNotPersist: meetingRetention === 'never'
       });
-      if (result.success) {
+      if (result?.success) {
         analytics.trackMeetingStarted();
         // Window swap happens inside main's startMeeting() now (before the
         // meeting-state broadcast) to avoid a blue→green CTA flash on the
@@ -700,12 +700,12 @@ const App: React.FC = () => {
     // native stops fire on the main process — which is the lag the user
     // was seeing. The launcher window receives a 'meetings-updated'
     // event after the BG teardown so its list refreshes on its own.
-    window.electronAPI.endMeeting().catch(err => {
+    window.electronAPI?.endMeeting?.().catch(err => {
       console.error("Failed to end meeting:", err);
       // Belt-and-suspenders: if the IPC itself rejected, the swap may
       // not have happened — request it manually so the user isn't
       // stranded on a dead overlay.
-      window.electronAPI.setWindowMode('launcher');
+      window.electronAPI?.setWindowMode?.('launcher');
     });
   };
 

@@ -34,7 +34,7 @@ const UpdateBanner: React.FC = () => {
 
     useEffect(() => {
         let cancelled = false;
-        window.electronAPI.getCanAutoUpdate?.()
+        window.electronAPI?.getCanAutoUpdate?.()
             .then(({ canAutoUpdate }) => { if (!cancelled) setCanAutoUpdate(canAutoUpdate); })
             .catch((err) => {
                 if (cancelled) return;
@@ -46,7 +46,7 @@ const UpdateBanner: React.FC = () => {
 
     useEffect(() => {
         // Listen for update available
-        const unsubAvailable = window.electronAPI.onUpdateAvailable((info: UpdateInfo) => {
+        const unsubAvailable = window.electronAPI?.onUpdateAvailable?.((info: UpdateInfo) => {
             console.log('[UpdateBanner] Update available:', info);
             setUpdateInfo(info);
             setErrorMessage(null);
@@ -61,7 +61,7 @@ const UpdateBanner: React.FC = () => {
         });
 
         // Listen for download progress
-        const unsubProgress = window.electronAPI.onDownloadProgress((progressObj) => {
+        const unsubProgress = window.electronAPI?.onDownloadProgress?.((progressObj) => {
             // Re-show toast only if user hasn't explicitly dismissed it
             if (!userDismissedRef.current) {
                 setIsVisible(true);
@@ -71,7 +71,7 @@ const UpdateBanner: React.FC = () => {
         });
 
         // Listen for update-downloaded event
-        const unsubDownloaded = window.electronAPI.onUpdateDownloaded((info) => {
+        const unsubDownloaded = window.electronAPI?.onUpdateDownloaded?.((info) => {
             console.log('[UpdateBanner] Update downloaded:', info);
             setUpdateInfo(info); // Update info again just in case
             if (info.parsedNotes) setParsedNotes(info.parsedNotes);
@@ -89,17 +89,17 @@ const UpdateBanner: React.FC = () => {
         });
 
         // Listen for update errors
-        const unsubError = window.electronAPI.onUpdateError((err: string) => {
+        const unsubError = window.electronAPI?.onUpdateError?.((err: string) => {
             console.error('[UpdateBanner] Update error:', err);
             setStatus('error');
             setErrorMessage(err);
         });
 
         return () => {
-            unsubAvailable();
-            unsubProgress();
-            unsubDownloaded();
-            unsubError();
+            unsubAvailable?.();
+            unsubProgress?.();
+            unsubDownloaded?.();
+            unsubError?.();
         };
     }, []);
 
@@ -111,7 +111,7 @@ const UpdateBanner: React.FC = () => {
             if (e.metaKey && !e.shiftKey && e.key.toLowerCase() === 'i') {
                 e.preventDefault();
                 console.log("[UpdateBanner] Cmd+I pressed: Triggering Test Release Fetch...");
-                window.electronAPI.testReleaseFetch().catch(console.error);
+                window.electronAPI?.testReleaseFetch?.().catch(console.error);
             }
             
             if (e.metaKey && !e.shiftKey && e.key.toLowerCase() === 'j') {
@@ -133,7 +133,7 @@ const UpdateBanner: React.FC = () => {
         // IPC, then "Restart & Install" once ready.
         if (canAutoUpdate) {
             setStatus('downloading');
-            window.electronAPI.downloadUpdate();
+            window.electronAPI?.downloadUpdate?.();
             return;
         }
 
@@ -141,31 +141,31 @@ const UpdateBanner: React.FC = () => {
         // the user to the signed DMG on GitHub and show the manual-install steps.
         // Guard: if version is absent, fall back to triggering download (which will
         // surface an error) rather than sending user to a broken GitHub URL.
-        if (window.electronAPI.platform === 'darwin') {
+        if (window.electronAPI?.platform === 'darwin') {
             if (!updateInfo?.version) {
                 console.warn('[UpdateBanner] No version in updateInfo — opening latest GitHub release instead of in-app download');
-                window.electronAPI.openExternal(LATEST_RELEASE_URL);
+                window.electronAPI?.openExternal?.(LATEST_RELEASE_URL);
                 setStatus('instructions');
                 return;
             }
             try {
-                const arch = await window.electronAPI.getArch();
+                const arch = await window.electronAPI?.getArch?.();
                 const isArm = arch === 'arm64';
                 const dmgSuffix = isArm ? 'arm64' : 'x64';
                 setInstructionsArch(dmgSuffix);
                 const version = updateInfo.version.replace('v', '');
                 const url = `https://github.com/Natively-AI-assistant/natively-cluely-ai-assistant/releases/download/v${version}/Natively-${version}-${dmgSuffix}.dmg`;
-                window.electronAPI.openExternal(url);
+                window.electronAPI?.openExternal?.(url);
                 setStatus('instructions');
             } catch (err) {
                 console.error("Failed to get arch", err);
-                window.electronAPI.openExternal(LATEST_RELEASE_URL);
+                window.electronAPI?.openExternal?.(LATEST_RELEASE_URL);
                 setStatus('instructions');
             }
         } else {
             setStatus('downloading');
             // Trigger download via IPC
-            window.electronAPI.downloadUpdate();
+            window.electronAPI?.downloadUpdate?.();
         }
     };
 

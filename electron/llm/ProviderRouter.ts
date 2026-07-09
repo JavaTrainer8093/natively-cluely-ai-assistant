@@ -1,4 +1,4 @@
-export type LLMProviderId = 'natively' | 'groq' | 'codex' | 'gemini_flash' | 'gemini_pro' | 'openai' | 'claude' | 'deepseek' | 'ollama';
+export type LLMProviderId = 'natively' | 'groq' | 'codex' | 'gemini_flash' | 'gemini_pro' | 'openai' | 'claude' | 'deepseek' | 'opencodezen' | 'ollama';
 export type ProviderCapability = 'chat' | 'stream_chat' | 'structured' | 'vision';
 export type ProviderAttemptStatus = 'available' | 'unavailable';
 export type ProviderUnavailableReason = 'missing_api_key' | 'missing_config' | 'unsupported_capability' | 'disabled';
@@ -37,6 +37,7 @@ export interface ProviderAvailabilityState {
     hasOpenAI?: boolean;
     hasClaude?: boolean;
     hasDeepseek?: boolean;
+    hasOpencodezen?: boolean;
     hasOllama?: boolean;
 }
 
@@ -49,6 +50,7 @@ export interface ProviderModelState {
     openai?: string;
     claude?: string;
     deepseek?: string;
+    opencodezen?: string;
     ollama?: string;
 }
 
@@ -173,13 +175,23 @@ export function routeLLMProviders(options: ProviderRouteOptions): ProviderAttemp
         unavailableReason: 'missing_config',
         supports: ['chat', 'stream_chat', 'structured', 'vision'],
     };
+    // OpenCodeZen (OpenAI-compatible) is text-only — no vision support declared.
+    const opencodezen: ProviderSpec = {
+        provider: 'opencodezen',
+        name: `OpenCodeZen (${models.opencodezen ?? 'default'})`,
+        model: models.opencodezen,
+        available: Boolean(availability.hasOpencodezen),
+        unavailableReason: 'missing_api_key',
+        supports: ['chat', 'stream_chat', 'structured'],
+    };
 
     // DeepSeek is placed after Claude in the text-only chain (between the existing
     // cloud chat providers and the local Ollama fallback) and is omitted from the
     // multimodal chain since no DeepSeek vision model is supported.
+    // OpenCodeZen is placed after DeepSeek (text-only, similar capability).
     const orderedSpecs: ProviderSpec[] = options.multimodal
         ? [natively, codex, openai, geminiFlash, claude, geminiPro, groq]
-        : [natively, groq, codex, geminiFlash, geminiPro, openai, claude, deepseek];
+        : [natively, groq, codex, geminiFlash, geminiPro, openai, claude, deepseek, opencodezen];
 
     if (availability.hasOllama) {
         orderedSpecs.push(ollama);
@@ -304,7 +316,7 @@ export class ProviderRouter {
     constructor(circuitConfig?: Partial<CircuitBreakerConfig>) {
         const config = { ...this.defaultCircuitConfig, ...circuitConfig };
         // Initialize circuit breakers for each provider
-        ['gemini', 'groq', 'openai', 'claude', 'deepseek', 'natively', 'codex'].forEach(provider => {
+        ['gemini', 'groq', 'openai', 'claude', 'deepseek', 'opencodezen', 'natively', 'codex'].forEach(provider => {
             this.circuitBreakers.set(provider, new CircuitBreaker(provider, config));
         });
     }
@@ -326,7 +338,7 @@ export class ProviderRouter {
 
         // Rule 2: Check circuit breakers and skip unhealthy providers
         const availableProviders = this.filterHealthyProviders(
-            ['gemini', 'groq', 'openai', 'claude', 'deepseek', 'natively', 'codex'],
+            ['gemini', 'groq', 'openai', 'claude', 'deepseek', 'opencodezen', 'natively', 'codex'],
             health
         );
 

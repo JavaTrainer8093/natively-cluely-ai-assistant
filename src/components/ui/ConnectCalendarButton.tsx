@@ -37,7 +37,7 @@ const ConnectCalendarButton: React.FC<ConnectCalendarButtonProps> = ({ className
 
         setLoading(true);
         try {
-            const res = await window.electronAPI.calendarConnect();
+            const res = await window.electronAPI?.calendarConnect?.();
             if (res.success) {
                 setConnected(true);
                 onConnect?.();

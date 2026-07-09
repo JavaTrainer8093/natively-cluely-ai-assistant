@@ -45,6 +45,9 @@ export interface StoredCredentials {
     openaiApiKey?: string;
     claudeApiKey?: string;
     deepseekApiKey?: string;
+    opencodezenApiKey?: string;
+    opencodezenBaseUrl?: string;
+    opencodezenModel?: string;
     litellmApiKey?: string;
     litellmBaseURL?: string;
     /** Manual output ceiling for LiteLLM-proxied models. Unset → Auto (per-model via /model/info). */
@@ -79,6 +82,7 @@ export interface StoredCredentials {
     openaiPreferredModel?: string;
     claudePreferredModel?: string;
     deepseekPreferredModel?: string;
+    opencodezenPreferredModel?: string;
     // Free trial state
     trialToken?: string;   // server-issued signed token (natively_trial_…)
     trialExpiresAt?: string;   // ISO timestamp — local copy for startup check
@@ -230,6 +234,18 @@ export class CredentialsManager {
 
     public getDeepseekApiKey(): string | undefined {
         return this.credentials.deepseekApiKey;
+    }
+
+    public getOpencodezenApiKey(): string | undefined {
+        return this.credentials.opencodezenApiKey;
+    }
+
+    public getOpencodezenBaseUrl(): string | undefined {
+        return this.credentials.opencodezenBaseUrl;
+    }
+
+    public getOpencodezenModel(): string | undefined {
+        return this.credentials.opencodezenModel;
     }
 
     /** Persisted loopback-scoped companion-extension token (stable across restarts). */
@@ -438,6 +454,17 @@ export class CredentialsManager {
         this.credentials.deepseekApiKey = trimmed || undefined;
         this.saveCredentials();
         console.log('[CredentialsManager] DeepSeek API Key updated');
+    }
+
+    public setOpencodezenConfig(apiKey: string, baseUrl: string, model: string): void {
+        const trimmedKey = (apiKey || '').trim();
+        const trimmedUrl = (baseUrl || '').trim();
+        const trimmedModel = (model || '').trim();
+        this.credentials.opencodezenApiKey = trimmedKey || undefined;
+        this.credentials.opencodezenBaseUrl = trimmedUrl || undefined;
+        this.credentials.opencodezenModel = trimmedModel || undefined;
+        this.saveCredentials();
+        console.log('[CredentialsManager] OpenCodeZen config updated');
     }
 
     /**

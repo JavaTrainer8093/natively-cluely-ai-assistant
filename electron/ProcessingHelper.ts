@@ -38,13 +38,16 @@ export class ProcessingHelper {
       let openaiApiKey = process.env.OPENAI_API_KEY
       let claudeApiKey = process.env.CLAUDE_API_KEY
       let deepseekApiKey = process.env.DEEPSEEK_API_KEY
+      let opencodezenApiKey = process.env.OPENCODEZEN_API_KEY
+      let opencodezenBaseUrl = process.env.OPENCODEZEN_BASE_URL
+      let opencodezenModel = process.env.OPENCODEZEN_MODEL
 
       // Allow initializing without key (will be loaded in loadStoredCredentials or via Settings)
       if (!apiKey) {
         console.warn("[ProcessingHelper] GEMINI_API_KEY not found in env. Will try CredentialsManager after ready.")
       }
 
-      this.llmHelper = new LLMHelper(apiKey, false, undefined, undefined, groqApiKey, openaiApiKey, claudeApiKey, deepseekApiKey)
+      this.llmHelper = new LLMHelper(apiKey, false, undefined, undefined, groqApiKey, openaiApiKey, claudeApiKey, deepseekApiKey, opencodezenApiKey, opencodezenBaseUrl, opencodezenModel)
     }
   }
 
@@ -84,6 +87,14 @@ export class ProcessingHelper {
     if (deepseekKey) {
       console.log("[ProcessingHelper] Loading stored DeepSeek API Key from CredentialsManager");
       this.llmHelper.setDeepseekApiKey(deepseekKey);
+    }
+
+    const opencodezenKey = credManager.getOpencodezenApiKey();
+    const opencodezenBaseUrl = credManager.getOpencodezenBaseUrl();
+    const opencodezenModel = credManager.getOpencodezenModel();
+    if (opencodezenKey) {
+      console.log("[ProcessingHelper] Loading stored OpenCodeZen config from CredentialsManager");
+      this.llmHelper.setOpencodezenConfig(opencodezenKey, opencodezenBaseUrl, opencodezenModel);
     }
 
     const litellmBaseURL = credManager.getLitellmBaseURL();

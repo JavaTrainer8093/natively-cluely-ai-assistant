@@ -424,44 +424,44 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
 
     useEffect(() => {
         if (window.electronAPI?.onUndetectableChanged) {
-            const unsubscribe = window.electronAPI.onUndetectableChanged((newState: boolean) => {
+            const unsubscribe = window.electronAPI?.onUndetectableChanged?.((newState: boolean) => {
                 setIsUndetectable(newState);
             });
-            return () => unsubscribe();
+            return () => unsubscribe?.();
         }
     }, []);
 
     useEffect(() => {
         if (window.electronAPI?.onMeetingRetentionChanged) {
-            const unsubscribe = window.electronAPI.onMeetingRetentionChanged(setMeetingRetention);
-            return () => unsubscribe();
+            const unsubscribe = window.electronAPI?.onMeetingRetentionChanged?.(setMeetingRetention);
+            return () => unsubscribe?.();
         }
     }, []);
 
     useEffect(() => {
         if (window.electronAPI?.onDisguiseChanged) {
-            const unsubscribe = window.electronAPI.onDisguiseChanged((newMode: any) => {
+            const unsubscribe = window.electronAPI?.onDisguiseChanged?.((newMode: any) => {
                 setDisguiseMode(newMode);
             });
-            return () => unsubscribe();
+            return () => unsubscribe?.();
         }
     }, []);
 
     useEffect(() => {
         if (window.electronAPI?.onOverlayMousePassthroughChanged) {
-            const unsubscribe = window.electronAPI.onOverlayMousePassthroughChanged((enabled: boolean) => {
+            const unsubscribe = window.electronAPI?.onOverlayMousePassthroughChanged?.((enabled: boolean) => {
                 setIsMousePassthrough(enabled);
             });
-            return () => unsubscribe();
+            return () => unsubscribe?.();
         }
     }, []);
 
     useEffect(() => {
         if (window.electronAPI?.onSttLanguageAutoDetected) {
-            const unsubscribe = window.electronAPI.onSttLanguageAutoDetected((bcp47: string) => {
+            const unsubscribe = window.electronAPI?.onSttLanguageAutoDetected?.((bcp47: string) => {
                 setAutoDetectedLanguage(bcp47);
             });
-            return () => unsubscribe();
+            return () => unsubscribe?.();
         }
     }, []);
 
@@ -661,11 +661,11 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
     useEffect(() => {
         const loadLanguages = async () => {
             if (window.electronAPI?.getRecognitionLanguages) {
-                const langs = await window.electronAPI.getRecognitionLanguages();
+                const langs = await window.electronAPI?.getRecognitionLanguages?.();
                 setAvailableLanguages(langs);
 
                 // Load stored preference or auto-detect
-                const storedStt = await window.electronAPI.getSttLanguage();
+                const storedStt = await window.electronAPI?.getSttLanguage?.();
                 let currentLangKey = storedStt;
 
                 if (!currentLangKey) {
@@ -681,7 +681,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
 
                     // Save the auto-detected default
                     if (window.electronAPI?.setRecognitionLanguage) {
-                        window.electronAPI.setRecognitionLanguage(currentLangKey);
+                        window.electronAPI?.setRecognitionLanguage?.(currentLangKey);
                     }
                 }
 
@@ -696,7 +696,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
             }
 
             if (window.electronAPI?.getAiResponseLanguages) {
-                const aiLangs = await window.electronAPI.getAiResponseLanguages();
+                const aiLangs = await window.electronAPI?.getAiResponseLanguages?.();
                 // Sort: Auto first, English second, then alphabetical
                 const sortedAiLangs = [...aiLangs].sort((a, b) => {
                     if (a.code === 'auto') return -1;
@@ -707,7 +707,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                 });
                 setAvailableAiLanguages(sortedAiLangs);
 
-                const storedAi = await window.electronAPI.getAiResponseLanguage();
+                const storedAi = await window.electronAPI?.getAiResponseLanguage?.();
                 setAiResponseLanguage(storedAi || 'auto');
             }
         };
@@ -721,7 +721,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
             setSelectedSttGroup(availableLanguages[key].group);
         }
         if (window.electronAPI?.setRecognitionLanguage) {
-            await window.electronAPI.setRecognitionLanguage(key);
+            await window.electronAPI?.setRecognitionLanguage?.(key);
         }
     };
 
@@ -762,7 +762,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
         setAiResponseLanguage(key); // Optimistic update
         try {
             if (window.electronAPI?.setAiResponseLanguage) {
-                const result = await window.electronAPI.setAiResponseLanguage(key);
+                const result = await window.electronAPI?.setAiResponseLanguage?.(key);
                 if (result && !result.success) {
                     // Rollback on explicit failure
                     setAiResponseLanguage(previous);
@@ -821,7 +821,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
     const handleSetTheme = async (mode: 'system' | 'light' | 'dark') => {
         setThemeMode(mode);
         if (window.electronAPI?.setThemeMode) {
-            await window.electronAPI.setThemeMode(mode);
+            await window.electronAPI?.setThemeMode?.(mode);
         }
     };
 
@@ -923,7 +923,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
     // a provider auto-reconfigure like Natively key clear).
     useEffect(() => {
         if (!window.electronAPI?.onCredentialsChanged) return;
-        const unsubscribe = window.electronAPI.onCredentialsChanged(() => {
+        const unsubscribe = window.electronAPI?.onCredentialsChanged?.(() => {
             if (isOpen) {
                 // Re-fetch credentials silently — purely additive, no state reset
                 window.electronAPI?.getStoredCredentials?.().then((creds: any) => {
@@ -941,7 +941,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                 }).catch(() => { /* silently ignore */ });
             }
         });
-        return () => unsubscribe();
+        return () => unsubscribe?.();
     }, []); // mount-once: isOpen is checked inside the callback
 
     const handleSttProviderChange = async (provider: 'none' | 'google' | 'groq' | 'openai' | 'deepgram' | 'elevenlabs' | 'azure' | 'ibmwatson' | 'soniox' | 'natively' | 'local-whisper') => {
@@ -1182,7 +1182,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
         if (updateStatus === 'checking') return;
         setUpdateStatus('checking');
         try {
-            await window.electronAPI.checkForUpdates();
+            await window.electronAPI?.checkForUpdates?.();
         } catch (error) {
             console.error("Failed to check for updates:", error);
             setUpdateStatus('error');
@@ -1194,25 +1194,25 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
         if (!isOpen) return;
 
         const unsubs = [
-            window.electronAPI.onUpdateChecking(() => {
+            window.electronAPI?.onUpdateChecking?.(() => {
                 setUpdateStatus('checking');
             }),
-            window.electronAPI.onUpdateAvailable(() => {
+            window.electronAPI?.onUpdateAvailable?.(() => {
                 setUpdateStatus('available');
                 // Don't close settings - let user see the button change to "Update Available"
             }),
-            window.electronAPI.onUpdateNotAvailable(() => {
+            window.electronAPI?.onUpdateNotAvailable?.(() => {
                 setUpdateStatus('uptodate');
                 setTimeout(() => setUpdateStatus('idle'), 3000);
             }),
-            window.electronAPI.onUpdateError((err) => {
+            window.electronAPI?.onUpdateError?.((err) => {
                 console.error('[Settings] Update error:', err);
                 setUpdateStatus('error');
                 setTimeout(() => setUpdateStatus('idle'), 3000);
             })
         ];
 
-        return () => unsubs.forEach(unsub => unsub());
+        return () => unsubs.forEach(unsub => unsub?.());
     }, [isOpen, onClose]);
 
     // Escape closes Settings — except during opacity preview (slider is the
@@ -1235,13 +1235,13 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
         if (isOpen) {
             // Load detectable status
             if (window.electronAPI?.getUndetectable) {
-                window.electronAPI.getUndetectable().then(setIsUndetectable);
+                window.electronAPI?.getUndetectable?.().then(setIsUndetectable);
             }
             if (window.electronAPI?.getOpenAtLogin) {
-                window.electronAPI.getOpenAtLogin().then(setOpenOnLogin);
+                window.electronAPI?.getOpenAtLogin?.().then(setOpenOnLogin);
             }
             if (window.electronAPI?.getThemeMode) {
-                window.electronAPI.getThemeMode().then(({ mode }) => setThemeMode(mode));
+                window.electronAPI?.getThemeMode?.().then(({ mode }) => setThemeMode(mode));
             }
 
             // Load settings
@@ -1293,7 +1293,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
 
             // Load Calendar Status
             if (window.electronAPI?.getCalendarStatus) {
-                window.electronAPI.getCalendarStatus().then(setCalendarStatus);
+                window.electronAPI?.getCalendarStatus?.().then(setCalendarStatus);
             }
         }
     }, [isOpen, selectedInput, selectedOutput]); // Re-run if isOpen changes, or if selected devices are cleared
@@ -1306,7 +1306,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
 
         let cancelled = false;
         const fetchEvents = () => {
-            window.electronAPI.getUpcomingEvents()
+            window.electronAPI?.getUpcomingEvents?.()
                 .then(events => { if (!cancelled) setCalendarEvents(events || []); })
                 .catch(err => console.error('[Settings] Failed to fetch upcoming events:', err));
         };
@@ -1322,7 +1322,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
     // device choice "doesn't work".
     useEffect(() => {
         if (!window.electronAPI?.onDeviceSelectionApplied) return;
-        const unsubscribe = window.electronAPI.onDeviceSelectionApplied((payload) => {
+        const unsubscribe = window.electronAPI?.onDeviceSelectionApplied?.((payload) => {
             if (payload.fellBack) {
                 setDeviceFallbackNotice({
                     kind: payload.kind,
@@ -1513,7 +1513,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
 
                             <div className="mt-auto py-4 px-6 border-t border-border-subtle">
                                 <button
-                                    onClick={() => window.electronAPI.quitApp()}
+                                    onClick={() => window.electronAPI?.quitApp?.()}
                                     className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors flex items-center gap-3"
                                 >
                                     <LogOut size={16} /> Quit Natively
@@ -1989,7 +1989,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                                                             if (updateStatus === 'available') {
                                                                 try {
                                                                     // @ts-ignore
-                                                                    await window.electronAPI.downloadUpdate();
+                                                                    await window.electronAPI?.downloadUpdate?.();
                                                                     onClose(); // Close settings to show the banner
                                                                 } catch (err) {
                                                                     console.error("Failed to start download:", err);
@@ -2880,8 +2880,8 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                                                         onClick={async () => {
                                                             setIsCalendarsLoading(true);
                                                             try {
-                                                                await window.electronAPI.calendarDisconnect();
-                                                                const status = await window.electronAPI.getCalendarStatus();
+                                                                await window.electronAPI?.calendarDisconnect?.();
+                                                                const status = await window.electronAPI?.getCalendarStatus?.();
                                                                 setCalendarStatus(status);
                                                                 setCalendarEvents([]);
                                                             } catch (e) {
@@ -2923,8 +2923,8 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                                                                 if (!window.electronAPI?.calendarRefresh) return;
                                                                 setIsCalendarRefreshing(true);
                                                                 try {
-                                                                    await window.electronAPI.calendarRefresh();
-                                                                    const events = await window.electronAPI.getUpcomingEvents();
+                                                                    await window.electronAPI?.calendarRefresh?.();
+                                                                    const events = await window.electronAPI?.getUpcomingEvents?.();
                                                                     setCalendarEvents(events || []);
                                                                 } catch (e) {
                                                                     console.error(e);
@@ -3084,9 +3084,9 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                                                     onClick={async () => {
                                                         setIsCalendarsLoading(true);
                                                         try {
-                                                            const res = await window.electronAPI.calendarConnect();
-                                                            if (res.success) {
-                                                                const status = await window.electronAPI.getCalendarStatus();
+                                                            const res = await window.electronAPI?.calendarConnect?.();
+                                                            if (res?.success) {
+                                                                const status = await window.electronAPI?.getCalendarStatus?.();
                                                                 setCalendarStatus(status);
                                                             }
                                                         } catch (e) {

@@ -208,7 +208,7 @@ const Launcher: React.FC<LauncherProps> = ({ onStartMeeting, onOpenSettings, onO
         }
 
         // Listen for background updates (e.g. after meeting processing finishes)
-        const removeMeetingsListener = window.electronAPI.onMeetingsUpdated(() => {
+        const removeMeetingsListener = window.electronAPI?.onMeetingsUpdated?.(() => {
             console.log("Received meetings-updated event");
             fetchMeetings();
         });
@@ -250,7 +250,7 @@ const Launcher: React.FC<LauncherProps> = ({ onStartMeeting, onOpenSettings, onO
         const handleKeyDown = (e: KeyboardEvent) => {
             if (isShortcutPressed(e, 'toggleVisibility')) {
                 e.preventDefault();
-                window.electronAPI.toggleWindow();
+                window.electronAPI?.toggleWindow?.();
             } else if (isShortcutPressed(e, 'moveWindowUp')) {
                 e.preventDefault();
                 window.electronAPI.moveWindowUp?.();

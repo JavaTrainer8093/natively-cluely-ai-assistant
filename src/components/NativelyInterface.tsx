@@ -1473,7 +1473,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
           if (result && result.model) {
             setCurrentModel(result.model);
             // Also set the runtime model to the default
-            window.electronAPI.setModel(result.model).catch(() => {});
+            window.electronAPI?.setModel?.(result.model)?.catch?.(() => {});
           }
         })
         .catch((err: any) => console.error('Failed to fetch default model:', err));
@@ -1485,17 +1485,17 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     setCurrentModel(modelId);
     // Session-only: update runtime but don't persist as default
     window.electronAPI
-      .setModel(modelId)
-      .catch((err: any) => console.error('Failed to set model:', err));
+      ?.setModel?.(modelId)
+      ?.catch?.((err: any) => console.error('Failed to set model:', err));
   };
 
   // Listen for default model changes from Settings
   useEffect(() => {
     if (!window.electronAPI?.onModelChanged) return;
-    const unsubscribe = window.electronAPI.onModelChanged((modelId: string) => {
+    const unsubscribe = window.electronAPI?.onModelChanged?.((modelId: string) => {
       setCurrentModel((prev) => (prev === modelId ? prev : modelId));
     });
-    return () => unsubscribe();
+    return () => unsubscribe?.();
   }, []);
 
   // Global State Sync
@@ -1509,7 +1509,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
       const unsubscribe = window.electronAPI.onUndetectableChanged((state) => {
         setIsUndetectable(state);
       });
-      return () => unsubscribe();
+      return () => unsubscribe?.();
     }
   }, []);
 
@@ -2230,10 +2230,10 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
   // Listen for settings window visibility changes
   useEffect(() => {
     if (!window.electronAPI?.onSettingsVisibilityChange) return;
-    const unsubscribe = window.electronAPI.onSettingsVisibilityChange((isVisible) => {
+    const unsubscribe = window.electronAPI?.onSettingsVisibilityChange?.((isVisible) => {
       setIsSettingsOpen(isVisible);
     });
-    return () => unsubscribe();
+    return () => unsubscribe?.();
   }, []);
 
   // Sync Window Visibility with Expanded State
@@ -2251,7 +2251,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     }
 
     if (isExpanded) {
-      window.electronAPI.showWindow(isStealthRef.current);
+      window.electronAPI?.showWindow?.(isStealthRef.current);
       isStealthRef.current = false; // Reset back to default
       // Force a re-measure after re-expand. While hidden, reportShellSize is
       // suppressed (see its !isExpandedRef guard) AND the ResizeObserver does
@@ -2288,7 +2288,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
       // user-initiated focus shifts in the same tick settle before the OS
       // window goes offscreen, avoiding a one-frame click-through glitch
       // on fast Cmd+B taps.
-      setTimeout(() => window.electronAPI.hideWindow(), 400);
+      setTimeout(() => window.electronAPI?.hideWindow?.(), 400);
     }
   }, [isExpanded]);
 
@@ -2321,10 +2321,10 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
   // Keyboard shortcut to toggle expanded state (via Main Process)
   useEffect(() => {
     if (!window.electronAPI?.onToggleExpand) return;
-    const unsubscribe = window.electronAPI.onToggleExpand(() => {
+    const unsubscribe = window.electronAPI?.onToggleExpand?.(() => {
       setIsExpanded((prev) => !prev);
     });
-    return () => unsubscribe();
+    return () => unsubscribe?.();
   }, []);
 
   // Ensure overlay is expanded when requested by main process (e.g. after switching to overlay mode).
@@ -2333,17 +2333,17 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
   // ensure-expanded on a collapsed overlay would trigger show()+focus(), breaking stealth.
   useEffect(() => {
     if (!window.electronAPI?.onEnsureExpanded) return;
-    const unsubscribe = window.electronAPI.onEnsureExpanded(() => {
+    const unsubscribe = window.electronAPI?.onEnsureExpanded?.(() => {
       isStealthRef.current = true;
       setIsExpanded(true);
     });
-    return () => unsubscribe();
+    return () => unsubscribe?.();
   }, []);
 
   // Session Reset Listener - Clears UI when a NEW meeting starts
   useEffect(() => {
     if (!window.electronAPI?.onSessionReset) return;
-    const unsubscribe = window.electronAPI.onSessionReset(() => {
+    const unsubscribe = window.electronAPI?.onSessionReset?.(() => {
       console.log('[NativelyInterface] Resetting session state...');
       window.electronAPI?.cancelChatStream?.();
       chatStreamIdRef.current = null;
@@ -2417,7 +2417,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
       // Maybe 'conversation_started' event?
       analytics.trackConversationStarted();
     });
-    return () => unsubscribe();
+    return () => unsubscribe?.();
   }, []);
 
   const handleScreenshotAttach = (data: { path: string; preview: string }) => {
@@ -2433,7 +2433,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
   // STT Status listener — must survive isExpanded changes.
   // If registered inside the [isExpanded] effect, events are dropped during cleanup.
   useEffect(() => {
-    return window.electronAPI.onSttStatusChanged((data) => {
+    return window.electronAPI?.onSttStatusChanged?.((data) => {
       if (data.channel === 'user') {
         setSttUserStatus(data.state);
         setSttUserProvider(data.provider);
@@ -2957,26 +2957,26 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
 
     // Connection Status
     window.electronAPI
-      .getNativeAudioStatus()
-      .then((status) => {
+      ?.getNativeAudioStatus?.()
+      ?.then?.((status) => {
         setIsConnected(status.connected);
       })
-      .catch(() => setIsConnected(false));
+      ?.catch?.(() => setIsConnected(false));
 
     cleanups.push(
-      window.electronAPI.onNativeAudioConnected(() => {
+      window.electronAPI?.onNativeAudioConnected?.(() => {
         setIsConnected(true);
-      }),
+      }) ?? (() => {}),
     );
     cleanups.push(
-      window.electronAPI.onNativeAudioDisconnected(() => {
+      window.electronAPI?.onNativeAudioDisconnected?.(() => {
         setIsConnected(false);
-      }),
+      }) ?? (() => {}),
     );
 
     // Real-time Transcripts
     cleanups.push(
-      window.electronAPI.onNativeAudioTranscript((transcript) => {
+      window.electronAPI?.onNativeAudioTranscript?.((transcript) => {
         // When Answer button is active, capture USER transcripts for voice input
         // Use ref to avoid stale closure issue
         if (isRecordingRef.current && transcript.speaker === 'user') {
@@ -3031,14 +3031,14 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
 
     // AI Suggestions from native audio (legacy)
     cleanups.push(
-      window.electronAPI.onSuggestionProcessingStart(() => {
+      window.electronAPI?.onSuggestionProcessingStart?.(() => {
         setIsProcessing(true);
         setIsExpanded(true);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onSuggestionGenerated((data) => {
+      window.electronAPI?.onSuggestionGenerated?.((data) => {
         setIsProcessing(false);
         pinAnswerPanel();
         setMessages((prev) => [
@@ -3049,11 +3049,11 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
             text: data.suggestion,
           },
         ]);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onSuggestionError((err) => {
+      window.electronAPI?.onSuggestionError?.((err) => {
         setIsProcessing(false);
         setMessages((prev) => [
           ...prev,
@@ -3063,24 +3063,24 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
             text: `Error: ${err.error}`,
           },
         ]);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onIntelligenceSuggestedAnswerToken((data) => {
+      window.electronAPI?.onIntelligenceSuggestedAnswerToken?.((data) => {
         pinAnswerPanel();
         // Coaching now arrives via onIntelligenceNegotiationCoaching only —
         // sentinel detection on this stream has been removed.
         queueToken('what_to_answer', data.token);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onIntelligenceSuggestedAnswer((data) => {
+      window.electronAPI?.onIntelligenceSuggestedAnswer?.((data) => {
         setIsProcessing(false);
         pinAnswerPanel();
         finalizeStreamingByIntent('what_to_answer', data.answer);
-      }),
+      }) ?? (() => {}),
     );
 
     // Orphaned-scaffold fix: a WTA stream that showed a coding scaffold ended
@@ -3165,7 +3165,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     // by main.ts for these streams — their handlers above are now inert
     // safety nets and only fire if some other code path emits them.
     cleanups.push(
-      window.electronAPI.onIntelligenceTokenBatch((data) => {
+      window.electronAPI?.onIntelligenceTokenBatch?.((data) => {
         const { kind, items } = data;
         if (!items || items.length === 0) return;
         if (kind === 'suggested_answer') {
@@ -3192,7 +3192,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
         } else if (kind === 'follow_up_questions') {
           for (const it of items) queueToken('follow_up_questions', (it as any).token);
         }
-      }),
+      }) ?? (() => {}),
     );
 
     // Sprint 7: dedicated negotiation-coaching channel.
@@ -3203,7 +3203,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     // in-depth — they are inert because the engine never sends sentinel
     // tokens through suggested_answer anymore).
     cleanups.push(
-      window.electronAPI.onIntelligenceNegotiationCoaching((data) => {
+      window.electronAPI?.onIntelligenceNegotiationCoaching?.((data) => {
         // Flush any pending streamed tokens before swapping the streaming
         // row to a coaching card; otherwise rAF-buffered text would be
         // appended onto the card row's empty text after this setMessages.
@@ -3237,36 +3237,36 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
             },
           ];
         });
-      }),
+      }) ?? (() => {}),
     );
 
     // STREAMING: Refinement
     cleanups.push(
-      window.electronAPI.onIntelligenceRefinedAnswerToken((data) => {
+      window.electronAPI?.onIntelligenceRefinedAnswerToken?.((data) => {
         // PERF: rAF-coalesce per-token state updates.
         queueToken(data.intent, data.token);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onIntelligenceRefinedAnswer((data) => {
+      window.electronAPI?.onIntelligenceRefinedAnswer?.((data) => {
         setIsProcessing(false);
         finalizeStreamingByIntent(data.intent, data.answer);
-      }),
+      }) ?? (() => {}),
     );
 
     // STREAMING: Recap
     cleanups.push(
-      window.electronAPI.onIntelligenceRecapToken((data) => {
+      window.electronAPI?.onIntelligenceRecapToken?.((data) => {
         queueToken('recap', data.token);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onIntelligenceRecap((data) => {
+      window.electronAPI?.onIntelligenceRecap?.((data) => {
         setIsProcessing(false);
         finalizeStreamingByIntent('recap', data.summary);
-      }),
+      }) ?? (() => {}),
     );
 
     // STREAMING: Follow-Up Questions (Rendered as message? Or specific UI?)
@@ -3282,42 +3282,42 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     // Assuming it's a message for consistency with "Copilot" approach.
 
     cleanups.push(
-      window.electronAPI.onIntelligenceFollowUpQuestionsToken((data) => {
+      window.electronAPI?.onIntelligenceFollowUpQuestionsToken?.((data) => {
         queueToken('follow_up_questions', data.token);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onIntelligenceFollowUpQuestionsUpdate((data) => {
+      window.electronAPI?.onIntelligenceFollowUpQuestionsUpdate?.((data) => {
         setIsProcessing(false);
         finalizeStreamingByIntent('follow_up_questions', data.questions);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onIntelligenceClarify((data) => {
+      window.electronAPI?.onIntelligenceClarify?.((data) => {
         setIsProcessing(false);
         finalizeStreamingByIntent('clarify', data.clarification);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onIntelligenceManualStarted(() => {
+      window.electronAPI?.onIntelligenceManualStarted?.(() => {
         setIsExpanded(true);
         setIsProcessing(true);
         prepareIntelligenceStreamPlaceholder('chat');
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onIntelligenceManualResult((data) => {
+      window.electronAPI?.onIntelligenceManualResult?.((data) => {
         setIsProcessing(false);
         finalizeStreamingByIntent('chat', `🎯 **Answer:**\n\n${data.answer}`);
-      }),
+      }) ?? (() => {}),
     );
 
     cleanups.push(
-      window.electronAPI.onIntelligenceError((data) => {
+      window.electronAPI?.onIntelligenceError?.((data) => {
         setIsProcessing(false);
         setMessages((prev) => [
           ...prev,
@@ -3327,7 +3327,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
             text: `❌ Error (${data.mode}): ${data.error}`,
           },
         ]);
-      }),
+      }) ?? (() => {}),
     );
     return () => {
       if (rollingPartialDebounceRef.current !== null) {
@@ -3346,8 +3346,8 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
   // as clarify streaming listeners below). handleScreenshotAttach only uses stable
   // useState setters so a mount-only closure is safe here.
   useEffect(() => {
-    const cleanupTaken = window.electronAPI.onScreenshotTaken(handleScreenshotAttach);
-    const cleanupAttached = window.electronAPI.onScreenshotAttached?.(handleScreenshotAttach);
+    const cleanupTaken = window.electronAPI?.onScreenshotTaken?.(handleScreenshotAttach);
+    const cleanupAttached = window.electronAPI?.onScreenshotAttached?.(handleScreenshotAttach);
     return () => {
       cleanupTaken?.();
       cleanupAttached?.();
@@ -3472,7 +3472,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
           : undefined;
 
       // Pass imagePath if attached
-      const result = await window.electronAPI.generateWhatToSay(
+      const result = await window.electronAPI?.generateWhatToSay?.(
         undefined,
         currentAttachments.length > 0 ? currentAttachments.map((s) => s.path) : undefined,
         options,
@@ -3542,7 +3542,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     analytics.trackCommandExecuted('follow_up_' + intent);
 
     try {
-      await window.electronAPI.generateFollowUp(intent);
+      await window.electronAPI?.generateFollowUp?.(intent);
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -3566,7 +3566,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     analytics.trackCommandExecuted('recap');
 
     try {
-      await window.electronAPI.generateRecap();
+      await window.electronAPI?.generateRecap?.();
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -3590,7 +3590,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     analytics.trackCommandExecuted('suggest_questions');
 
     try {
-      await window.electronAPI.generateFollowUpQuestions();
+      await window.electronAPI?.generateFollowUpQuestions?.();
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -3614,7 +3614,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     analytics.trackCommandExecuted('clarify');
 
     try {
-      await window.electronAPI.generateClarify();
+      await window.electronAPI?.generateClarify?.();
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -3666,7 +3666,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     }
 
     try {
-      await window.electronAPI.generateCodeHint(
+      await window.electronAPI?.generateCodeHint?.(
         currentAttachments.length > 0 ? currentAttachments.map((s) => s.path) : undefined,
       );
     } catch (err) {
@@ -3712,7 +3712,7 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     }
 
     try {
-      await window.electronAPI.generateBrainstorm(
+      await window.electronAPI?.generateBrainstorm?.(
         currentAttachments.length > 0 ? currentAttachments.map((s) => s.path) : undefined,
       );
     } catch (err) {
@@ -3737,17 +3737,17 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
     // a phone-mirror or stale desktop stream can't bleed into the active bubble. Tokens
     // without a streamId (back-compat) are always accepted.
     cleanups.push(
-      window.electronAPI.onGeminiStreamToken((token, meta) => {
+      window.electronAPI?.onGeminiStreamToken?.((token, meta) => {
         const decision = resolveChatStreamToken(chatStreamIdRef.current, meta?.streamId);
         chatStreamIdRef.current = decision.activeId;
         if (!decision.accept) return;
         queueToken('chat', token);
-      }),
+      }) ?? (() => {}),
     );
 
     // Stream Done
     cleanups.push(
-      window.electronAPI.onGeminiStreamDone((data) => {
+      window.electronAPI?.onGeminiStreamDone?.((data) => {
         // Ignore a done from a superseded stream (audit finding #3) so it can't
         // tear down a newer stream's row. A done without a streamId is honored
         // (back-compat). On an honored done we clear the adopted id.
@@ -3844,12 +3844,12 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
             },
           ];
         });
-      }),
+      }) ?? (() => {}),
     );
 
     // Stream Error
     cleanups.push(
-      window.electronAPI.onGeminiStreamError((error) => {
+      window.electronAPI?.onGeminiStreamError?.((error) => {
         flushToken();
         setIsProcessing(false);
         requestStartTimeRef.current = null; // Clear timer on error
@@ -3881,13 +3881,13 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
             },
           ];
         });
-      }),
+      }) ?? (() => {}),
     );
 
     // Phone-initiated chat: main process streams tokens via gemini-stream-*; this
     // event adds the user turn + streaming placeholder before tokens arrive.
     cleanups.push(
-      window.electronAPI.onPhoneMirrorIncomingChat(({ message }) => {
+      window.electronAPI?.onPhoneMirrorIncomingChat?.(({ message }) => {
         flushToken();
         requestStartTimeRef.current = Date.now();
         const userId = genMessageId();
@@ -3913,13 +3913,13 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
         setTimeout(() => {
           messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
         }, 50);
-      }),
+      }) ?? (() => {}),
     );
 
     // JIT RAG Stream listeners (for live meeting RAG responses)
-    if (window.electronAPI.onRAGStreamChunk) {
+    if (window.electronAPI?.onRAGStreamChunk) {
       cleanups.push(
-        window.electronAPI.onRAGStreamChunk((data: { chunk: string }) => {
+        window.electronAPI?.onRAGStreamChunk?.((data: { chunk: string }) => {
           setMessages((prev) => {
             const lastMsg = prev[prev.length - 1];
             if (lastMsg && lastMsg.isStreaming && lastMsg.role === 'system') {
@@ -3937,9 +3937,9 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
       );
     }
 
-    if (window.electronAPI.onRAGStreamComplete) {
+    if (window.electronAPI?.onRAGStreamComplete) {
       cleanups.push(
-        window.electronAPI.onRAGStreamComplete(() => {
+        window.electronAPI?.onRAGStreamComplete?.(() => {
           setIsProcessing(false);
           requestStartTimeRef.current = null;
           setMessages((prev) => {
@@ -3958,9 +3958,9 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
       );
     }
 
-    if (window.electronAPI.onRAGStreamError) {
+    if (window.electronAPI?.onRAGStreamError) {
       cleanups.push(
-        window.electronAPI.onRAGStreamError((data: { error: string }) => {
+        window.electronAPI?.onRAGStreamError?.((data: { error: string }) => {
           setIsProcessing(false);
           requestStartTimeRef.current = null;
           setMessages((prev) => {
@@ -3993,8 +3993,8 @@ const NativelyInterface: React.FC<NativelyInterfaceProps> = ({
         setManualTranscript('');
 
         window.electronAPI
-          .finalizeMicSTT()
-          .catch((err) => console.error('[NativelyInterface] Failed to send finalizeMicSTT:', err));
+          ?.finalizeMicSTT?.()
+          ?.catch?.((err) => console.error('[NativelyInterface] Failed to send finalizeMicSTT:', err));
 
         const currentAttachments = attachedContext;
         setAttachedContext([]);
@@ -4108,7 +4108,7 @@ Provide only the answer, nothing else.`;
           }
 
           requestStartTimeRef.current = Date.now();
-          await window.electronAPI.streamGeminiChat(
+          await window.electronAPI?.streamGeminiChat?.(
             question,
             currentAttachments.length > 0 ? currentAttachments.map((s) => s.path) : undefined,
             prompt,
@@ -4269,7 +4269,7 @@ Provide only the answer, nothing else.`;
 
       // Pass imagePath if attached, AND conversation context
       requestStartTimeRef.current = Date.now();
-      await window.electronAPI.streamGeminiChat(
+      await window.electronAPI?.streamGeminiChat?.(
         userText || 'Analyze this screenshot',
         currentAttachments.length > 0 ? currentAttachments.map((s) => s.path) : undefined,
         conversationContextForSubmit, // Pass freshly-derived context so "answer this" works
@@ -4894,13 +4894,13 @@ Provide only the answer, nothing else.`;
   // So we MUST listen for them here.
 
   const generalHandlersRef = useRef({
-    toggleVisibility: () => window.electronAPI.toggleWindow(),
+    toggleVisibility: () => window.electronAPI?.toggleWindow?.(),
     processScreenshots: handleWhatToSay,
     resetCancel: async () => {
       if (isProcessing) {
         cancelActiveChatStream();
       } else {
-        await window.electronAPI.resetIntelligence();
+        await window.electronAPI?.resetIntelligence?.();
         resetChatState();
         setAttachedContext([]);
         setInputValue('');
@@ -4913,7 +4913,7 @@ Provide only the answer, nothing else.`;
     },
     takeScreenshot: async () => {
       try {
-        const data = await window.electronAPI.takeScreenshot();
+        const data = await window.electronAPI?.takeScreenshot?.();
         if (data && data.path) {
           handleScreenshotAttach(data as { path: string; preview: string });
         }
@@ -4923,7 +4923,7 @@ Provide only the answer, nothing else.`;
     },
     selectiveScreenshot: async () => {
       try {
-        const data = await window.electronAPI.takeSelectiveScreenshot();
+        const data = await window.electronAPI?.takeSelectiveScreenshot?.();
         if (data && !data.cancelled && data.path) {
           handleScreenshotAttach(data as { path: string; preview: string });
         }
@@ -4935,13 +4935,13 @@ Provide only the answer, nothing else.`;
 
   // Update ref
   generalHandlersRef.current = {
-    toggleVisibility: () => window.electronAPI.toggleWindow(),
+    toggleVisibility: () => window.electronAPI?.toggleWindow?.(),
     processScreenshots: handleWhatToSay,
     resetCancel: async () => {
       if (isProcessing) {
         cancelActiveChatStream();
       } else {
-        await window.electronAPI.resetIntelligence();
+        await window.electronAPI?.resetIntelligence?.();
         resetChatState();
         setAttachedContext([]);
         setInputValue('');
@@ -4954,7 +4954,7 @@ Provide only the answer, nothing else.`;
     },
     takeScreenshot: async () => {
       try {
-        const data = await window.electronAPI.takeScreenshot();
+        const data = await window.electronAPI?.takeScreenshot?.();
         if (data && data.path) {
           handleScreenshotAttach(data as { path: string; preview: string });
         }
@@ -4964,7 +4964,7 @@ Provide only the answer, nothing else.`;
     },
     selectiveScreenshot: async () => {
       try {
-        const data = await window.electronAPI.takeSelectiveScreenshot();
+        const data = await window.electronAPI?.takeSelectiveScreenshot?.();
         if (data && !data.cancelled && data.path) {
           handleScreenshotAttach(data as { path: string; preview: string });
         }
@@ -5015,8 +5015,8 @@ Provide only the answer, nothing else.`;
   // Main process takes the screenshot and sends "capture-and-process" with path+preview;
   // we attach the screenshot to context and immediately trigger AI analysis.
   useEffect(() => {
-    if (!window.electronAPI.onCaptureAndProcess) return;
-    const unsubscribe = window.electronAPI.onCaptureAndProcess((data) => {
+    if (!window.electronAPI?.onCaptureAndProcess) return;
+    const unsubscribe = window.electronAPI?.onCaptureAndProcess?.((data) => {
       setIsExpanded(true);
 
       // Store screenshot in a stable ref BEFORE updating React state.
@@ -5174,8 +5174,8 @@ Provide only the answer, nothing else.`;
   // Stealth Global Shortcuts Handler
   // Listens for shortcuts triggered when the app is in the background
   useEffect(() => {
-    if (!window.electronAPI.onGlobalShortcut) return;
-    const unsubscribe = window.electronAPI.onGlobalShortcut(({ action }) => {
+    if (!window.electronAPI?.onGlobalShortcut) return;
+    const unsubscribe = window.electronAPI?.onGlobalShortcut?.(({ action }) => {
       const handlers = handlersRef.current;
       const generalHandlers = generalHandlersRef.current;
 
@@ -5416,7 +5416,7 @@ Provide only the answer, nothing else.`;
         return;
       }
       if (!isCgEventTapAvailableRef.current) return;
-      window.electronAPI.stealthTapStart().catch((err) => {
+      window.electronAPI?.stealthTapStart?.().catch((err) => {
         console.warn('[stealth] tap start IPC failed', err);
       });
     };
@@ -5666,7 +5666,7 @@ Provide only the answer, nothing else.`;
             <TopPill
               expanded={isExpanded}
               onToggle={() => setIsExpanded(!isExpanded)}
-              onQuit={() => (onEndMeeting ? onEndMeeting() : window.electronAPI.quitApp())}
+              onQuit={() => (onEndMeeting ? onEndMeeting() : window.electronAPI?.quitApp?.())}
               appearance={appearance}
               onLogoClick={() => window.electronAPI?.setWindowMode?.('launcher')}
             />
@@ -5858,7 +5858,7 @@ Provide only the answer, nothing else.`;
                           <button
                             onClick={() => {
                               if (deepLinkUrl) {
-                                window.electronAPI.openExternal(deepLinkUrl);
+                                window.electronAPI?.openExternal?.(deepLinkUrl);
                               } else {
                                 // Windows / unknown channel: fall back to internal Settings.
                                 window.electronAPI?.toggleSettingsWindow?.();
@@ -6247,7 +6247,7 @@ Provide only the answer, nothing else.`;
                       is already in use. Click the input to activate, or rebind in Settings.
                     </span>
                     <button
-                      onClick={() => window.electronAPI.openSettingsTab('keybinds')}
+                      onClick={() => window.electronAPI?.openSettingsTab?.('keybinds')}
                       className="px-2 py-1 rounded-md bg-rose-500/20 hover:bg-rose-500/30 transition-colors text-[11px] font-medium overlay-text-primary whitespace-nowrap"
                       data-stealth-ignore="true"
                     >
@@ -6280,7 +6280,7 @@ Provide only the answer, nothing else.`;
                       restart Natively.
                     </span>
                     <button
-                      onClick={() => window.electronAPI.stealthTapOpenSettings()}
+                      onClick={() => window.electronAPI?.stealthTapOpenSettings?.()}
                       className="px-2 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 transition-colors text-[11px] font-medium overlay-text-primary whitespace-nowrap"
                       data-stealth-ignore="true"
                     >
@@ -6408,7 +6408,7 @@ Provide only the answer, nothing else.`;
                         const x = window.screenX + buttonRect.left;
                         const y = window.screenY + contentRect.bottom + GAP;
 
-                        window.electronAPI.toggleModelSelector({ x, y, activate: false });
+                        window.electronAPI?.toggleModelSelector?.({ x, y, activate: false });
                       }}
                       className={`
                                                 flex items-center gap-2 px-3 py-1.5
@@ -6445,7 +6445,7 @@ Provide only the answer, nothing else.`;
                           if (isSettingsOpen) {
                             // If open, just close it (toggle will handle logic but we can be explicit or just toggle)
                             // Actually toggle-settings-window handles hiding if visible, so logic is same.
-                            window.electronAPI.toggleSettingsWindow();
+                            window.electronAPI?.toggleSettingsWindow?.();
                             return;
                           }
 
@@ -6462,7 +6462,7 @@ Provide only the answer, nothing else.`;
                           // Y: Below the main content + gap
                           const y = window.screenY + contentRect.bottom + GAP;
 
-                          window.electronAPI.toggleSettingsWindow({ x, y });
+                          window.electronAPI?.toggleSettingsWindow?.({ x, y });
                         }}
                         className={`
                                             w-7 h-7 flex items-center justify-center rounded-lg

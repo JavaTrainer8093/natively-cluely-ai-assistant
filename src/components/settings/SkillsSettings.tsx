@@ -100,7 +100,7 @@ export const SkillsSettings: React.FC = () => {
                 setSkills([]);
                 return;
             }
-            const list = await window.electronAPI.skillsRefresh();
+            const list = await window.electronAPI?.skillsRefresh?.();
             setSkills(Array.isArray(list) ? list : []);
             setStatus(null);
         } catch (error: any) {
@@ -160,7 +160,7 @@ export const SkillsSettings: React.FC = () => {
                 setStatus(BRIDGE_MISSING_MSG);
                 return;
             }
-            const result = await window.electronAPI.skillsOpenFolder();
+            const result = await window.electronAPI?.skillsOpenFolder?.();
             if (result?.path) setSkillsPath(result.path);
             if (!result?.success && result?.error) setStatus(result.error);
         } catch (error: any) {
@@ -188,7 +188,7 @@ export const SkillsSettings: React.FC = () => {
                 return null;
             }
             try {
-                const outcome = await window.electronAPI.skillsUpload(payload, { autoInstall });
+                const outcome = await window.electronAPI?.skillsUpload?.(payload, { autoInstall });
                 if (outcome?.stage === 'failed') {
                     const first = outcome.errors?.[0];
                     setStatus(
@@ -360,7 +360,7 @@ export const SkillsSettings: React.FC = () => {
         setStatus(null);
         markInFlight(setDeletingIds, id, true);
         try {
-            const result = await window.electronAPI.skillsDelete(id);
+            const result = await window.electronAPI?.skillsDelete?.(id);
             if (result?.success) {
                 setSuccess(`Deleted "${name}".`);
                 await loadSkills();
